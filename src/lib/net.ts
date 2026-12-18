@@ -111,8 +111,10 @@ export async function getWan(): Promise<WanStatus> {
   const w =
     (byName?.up ? byName : null) ||
     list.find((i) => i.up && Array.isArray(i.route) && i.route.some((r: any) => r.target === '0.0.0.0' || r.target === '::')) ||
-    list.find((i) => i.interface !== 'loopback' && i.up) ||
-    byName;
+    // A down `wan` still beats "any up iface": otherwise an unplugged wan
+    // falls through to `lan` and reads as online (and QoS would shape br-lan).
+    byName ||
+    list.find((i) => i.interface !== 'loopback' && i.up);
   if (!w) return { up: false, proto: '?', device: '', ipv4: null, gateway: null, dns: [], uptimeSec: 0 };
   return {
     up: !!w.up,
