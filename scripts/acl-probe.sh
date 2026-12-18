@@ -6,7 +6,8 @@
 # which is exactly how rpcd enforces file/uci grants. Expects every UI command to be allowed and
 # every escape attempt to be denied.
 C=$1; fail=0
-docker cp /root/bhuci/openwrt/files/usr/share/rpcd/acl.d/untangled.json $C:/usr/share/rpcd/acl.d/untangled.json
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+docker cp "$HERE/openwrt/files/usr/share/rpcd/acl.d/untangled.json" $C:/usr/share/rpcd/acl.d/untangled.json
 docker exec $C sh -c '
 uci -q delete rpcd.ut; uci -q delete rpcd.ro
 uci set rpcd.ut=login; uci set rpcd.ut.username=ut; uci set rpcd.ut.password="\$p\$root"; uci add_list rpcd.ut.read=untangled; uci add_list rpcd.ut.write=untangled
@@ -17,7 +18,7 @@ rpc() { # rpc <sid> <obj> <method> <json-params>  -> runs inside the container; 
   p=$(printf %s "$4" | sed "s/^{/{\"ubus_rpc_session\":\"$1\",/")
   docker exec $C ubus call "$2" "$3" "$p" 2>&1
 }
-login() { docker exec $C ubus call session login "{\"username\":\"$1\",\"password\":\"\"}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["ubus_rpc_session"])'; }
+login() { docker exec $C ubus call session login "{\"username\":\"$1\",\"password\":\"${ACL_PW:-}\"}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["ubus_rpc_session"])'; }
 reason() { # normalise the ubus CLI's failure wording across versions
   r=$(printf %s "$1" | grep -o "Command failed: .*" | head -1); r=${r#Command failed: }
   case "$r" in *"("*")") r=${r##*(}; r=${r%)};; esac; printf %s "$r"
