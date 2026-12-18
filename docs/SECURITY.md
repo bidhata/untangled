@@ -7,6 +7,13 @@ decided entirely by the rpcd ACL the package installs:
 
 ## What the admin role can do
 
+The admin role (`untangled`) is equivalent to root. Any rpcd login you grant
+it can take full control of the router: it can write any UCI config (including
+`rpcd` itself), set the root password, edit root's crontab, and restore a
+backup over `/etc/config`. The narrow file and exec grants below keep the UI
+from being used as a generic shell; they do not make the role a limited
+account. Give it only to people you would give the root password.
+
 - **UCI**: read and write any config. This is a router admin UI, so this is
   the same breadth as a full LuCI install.
 - **Files and commands**: only an explicit allow-list. Every `file.read`,
